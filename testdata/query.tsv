@@ -1,0 +1,142 @@
+# Conformance table for the filter query syntax (QUERY.md).
+# Columns, tab-separated: want  query  text  [fields]
+# want: match | nomatch | error. fields: name=value,name=value
+# Declared field names: level, path. Smart case is on.
+
+# Words
+match	disk	Hello World error: disk full
+nomatch	memory	Hello World error: disk full
+match	hello	Hello World
+match	Hello	Hello World
+nomatch	HELLO	Hello World
+nomatch	Disk	disk full
+# A word is a regex
+match	a.c	abc
+match	^hello	hello world
+nomatch	^world	hello world
+match	full$	disk full
+nomatch	disk$	disk full
+match	fn\s+main	fn  main
+match	cost\$	cost$ 5
+nomatch	cost\$	cost 5
+# An invalid regex word is literal text
+match	C++	learn C++
+match	foo(	call foo(x)
+match	a+b?	xa+b?
+match	[x	a [x b
+
+# Literals
+match	"error: disk"	Hello World error: disk full
+nomatch	"disk error"	Hello World error: disk full
+nomatch	"a.c"	abc
+match	"a.c"	a.c
+match	"|"	a | b
+nomatch	"|"	a b
+match	'foo bar'	a foo bar b
+nomatch	'foo bar'	foo b bar
+match	'a.c	a.c
+nomatch	'a.c	abc
+match	"say \"hi\""	say "hi"
+match	"open	an open door
+match	'don't stop'	don't stop me
+match	"Hello"	Hello
+nomatch	"Hello"	hello
+
+# Regex
+match	/fn\s+main/	fn  main
+match	/a b/	x a b y
+nomatch	/a b/	ab
+match	/usr\/bin/	/usr/bin/env
+match	/usr/bin	see /usr/bin here
+error	/a(/	a(
+error	/[/	x
+
+# AND
+match	disk error	Hello World error: disk full
+nomatch	disk memory	Hello World error: disk full
+match	disk AND error	error: disk full
+nomatch	foo bar	foo only
+
+# OR
+match	foo OR bar	bar only
+nomatch	foo OR bar	baz
+match	memory | disk	disk full
+match	disk | memory	disk full
+nomatch	memory | cpu	disk full
+match	a|b	b
+# | binds tighter than a space: error AND (disk OR memory)
+match	error disk | memory	error: disk full
+nomatch	disk | memory cpu	disk full
+# OR binds looser than a space: (disk AND memory) OR cpu
+match	disk memory OR cpu	cpu
+nomatch	disk memory OR cpu	disk
+
+# NOT
+match	-memory	disk full
+nomatch	-disk	disk full
+match	!memory	disk full
+nomatch	!disk	disk full
+match	NOT foo	anything
+nomatch	NOT foo	a foo
+match	disk !memory	disk full
+nomatch	foo AND NOT bar	foo bar
+nomatch	!^hello	hello world
+match	!^world	hello world
+match	-"a b"	a x b
+nomatch	-"a b"	a b
+match	--flag	use --flag here
+nomatch	--flag	no flags
+match	a - b	a - b
+nomatch	a - b	a b
+
+# Groups
+match	(foo OR bar) AND baz	bar baz
+nomatch	(foo OR bar) AND baz	foo bar
+match	-(a OR b)	c
+nomatch	-(a OR b)	b
+match	(a | b) (c | d)	b d
+nomatch	(a | b) (c | d)	a b
+
+# Keywords are uppercase only
+match	foo and bar	foo and bar
+nomatch	foo and bar	foo bar
+match	foo or bar	foo or bar
+
+# Lenient input while typing
+match	(foo	a foo
+match	(foo OR bar	bar
+match	foo OR	foo
+match	foo -	foo
+match	foo AND	foo
+match	| foo	foo
+match	foo )	foo
+match	()	anything
+match	(	anything
+match	"	anything
+match	-	anything
+
+# Empty input matches all
+match		anything
+match	   	anything
+
+# Fields
+match	level:error	disk full	level=error
+nomatch	level:error	disk full	level=warn
+match	level:err	x	level=error
+match	level:ERROR	x	level=ERROR
+nomatch	level:ERROR	x	level=error
+match	disk level:error	disk full	level=error
+nomatch	disk level:error	cpu	level=error
+match	-level:debug	x	level=info
+nomatch	-level:debug	x	level=debug
+match	level:error OR level:warn	x	level=warn
+match	level:/^(error|warn)$/	x	level=warn
+nomatch	level:/^(error|warn)$/	x	level=warning
+match	path:"a.b"	x	path=src/a.b
+nomatch	path:"a.b"	x	path=src/axb
+match	path:	anything	path=x
+# A missing field does not match
+nomatch	level:error	x
+# Unknown field names are words
+match	http:x	see http:x
+match	a::b	use a::b;

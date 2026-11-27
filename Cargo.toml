@@ -1,0 +1,19 @@
+[package]
+name = "bs-tui-common"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Shared filter syntax, keys and look for the betterslop TUIs"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/betterslop/bs-tui-common"
+keywords = ["tui", "ratatui", "query", "filter", "terminal"]
+categories = ["command-line-interface"]
+include = ["src/**/*.rs", "testdata/**", "README.md", "QUERY.md", "KEYS.md", "LOOK.md", "LICENSE", "Cargo.toml"]
+
+[dependencies]
+regex = "1.13"
+regex-syntax = "0.8"
+ratatui = "0.30"
+libc = "0.2"
+unicode-width = "0.2"
