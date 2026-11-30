@@ -90,6 +90,40 @@ pub const LIGHT: Palette = Palette {
     border: fg(Color::Rgb(175, 175, 175)),
 };
 
+/// How many tints [`tint`] has.
+pub const TINTS: usize = 5;
+
+/// Tints for the dark palette (256-color indexes), in `LOOK.md` order.
+const DARK_TINTS: [Color; TINTS] = [
+    Color::Indexed(69),
+    Color::Indexed(141),
+    Color::Indexed(213),
+    Color::Indexed(209),
+    Color::Indexed(180),
+];
+
+/// Tints for the light palette, in `LOOK.md` order.
+const LIGHT_TINTS: [Color; TINTS] = [
+    Color::Rgb(30, 80, 200),
+    Color::Rgb(120, 40, 180),
+    Color::Rgb(180, 30, 130),
+    Color::Rgb(120, 90, 40),
+    Color::Rgb(0, 120, 120),
+];
+
+/// Tint `n % TINTS` of the chosen palette: a color no role uses, to tell items
+/// of one kind apart (`LOOK.md`, "Tints"). Bold under `NO_COLOR`.
+pub fn tint(n: usize) -> Style {
+    let accent = palette().accent;
+    if accent == PLAIN.accent {
+        Style::new().add_modifier(BOLD)
+    } else if accent == LIGHT.accent {
+        fg(LIGHT_TINTS[n % TINTS])
+    } else {
+        fg(DARK_TINTS[n % TINTS])
+    }
+}
+
 /// `NO_COLOR`: only bold, underline and reverse video.
 pub const PLAIN: Palette = Palette {
     dim: Style::new(),
@@ -289,6 +323,16 @@ fn macos_is_light() -> Option<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tints_differ_and_wrap() {
+        for set in [DARK_TINTS, LIGHT_TINTS] {
+            for (i, a) in set.iter().enumerate() {
+                assert!(set[i + 1..].iter().all(|b| b != a));
+            }
+        }
+        assert_eq!(tint(1), tint(1 + TINTS));
+    }
 
     #[test]
     fn osc11() {

@@ -79,6 +79,21 @@ Order of choice: `NO_COLOR`, then `TUI_THEME=dark|light`, then the tool's own
 setting (a config key, if the tool has one), then the terminal background
 (OSC 11, `COLORFGBG`, the macOS appearance), then dark.
 
+## Tints
+
+A tint tells items of one kind apart, for example the log groups in one stream
+or the live sessions in one conversation. No role uses these colors, so a tint
+never reads as a state. Use `theme::tint(n)`; item `n` gets tint `n % TINTS`.
+Give each item a tint that stays while the item shows.
+
+| Tint | Dark (256 colors) | Light | NO_COLOR |
+|---|---|---|---|
+| 0 | 69 (blue) | rgb(30,80,200) | bold |
+| 1 | 141 (violet) | rgb(120,40,180) | bold |
+| 2 | 213 (pink) | rgb(180,30,130) | bold |
+| 3 | 209 (salmon) | rgb(120,90,40) | bold |
+| 4 | 180 (tan) | rgb(0,120,120) | bold |
+
 ## Charts
 
 Small charts use ratatui's own widgets and only theme roles. Use `Marker::HalfBlock` for a `Chart` (it draws on
@@ -177,9 +192,10 @@ before the text around it does. A chart cut by the edge of a scrolling pane show
   (Monokai Extended Bright / Light). The roles above match its UI colors.
 - cloudtail: log lines keep their own colors, so the selected row has the
   `▌` marker only, without the background.
-- cloudtail: with several groups, each group tag has its own color, from a
-  fixed set that no role uses (blue, magenta, light blue, light magenta).
-  Under `NO_COLOR` the tags are bold.
+- cloudtail: with several groups, each group tag has its own tint.
+- annals: each session with lines in the overview conversation has its own
+  tint, on its title (list row and conversation) and on the `#N` of its
+  subagent rows.
 - annals: a working row shows a braille spinner (⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏) in `warn` in place of `●`, at about 10 frames a second.
 - annals: while agents work, the title bar ends with a right-aligned ` ⠹ N ACTIVE ` box in `warn` reversed.
 - annals: an item pane opens below the conversation pane and follows its cursor; `Enter` hides or shows it.
