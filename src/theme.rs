@@ -4,8 +4,9 @@
 //! background color, and the answer must not reach the TUI's key reader.
 
 use std::fs::OpenOptions;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::os::fd::AsRawFd;
+use std::os::unix::fs::OpenOptionsExt;
 use std::process::Command;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::{Duration, Instant};
@@ -249,7 +250,14 @@ pub fn detect() -> Background {
 /// wait the full timeout on terminals that do not answer OSC 11.
 /// Returns the background as red, green, blue in `0.0..=1.0`.
 fn query_background() -> Option<(f32, f32, f32)> {
-    let mut tty = OpenOptions::new().read(true).write(true).open("/dev/tty").ok()?;
+    // Non-blocking: another reader of the terminal can take the bytes after `poll`, and a blocking read would then
+    // wait for the next key press
+    let mut tty = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open("/dev/tty")
+        .ok()?;
     ratatui::crossterm::terminal::enable_raw_mode().ok()?;
     let answer = (|| {
         tty.write_all(b"\x1b]11;?\x07\x1b[c").ok()?;
@@ -269,7 +277,11 @@ fn query_background() -> Option<(f32, f32, f32)> {
                 break;
             }
             let mut chunk = [0u8; 256];
-            let n = tty.read(&mut chunk).ok()?;
+            let n = match tty.read(&mut chunk) {
+                Ok(n) => n,
+                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) => continue,
+                Err(_) => return None,
+            };
             if n == 0 {
                 break;
             }
